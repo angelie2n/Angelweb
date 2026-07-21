@@ -599,7 +599,7 @@ document.addEventListener('DOMContentLoaded', () => {
       checkoutBtn.addEventListener('click', handleCheckout);
     }
 
-    if (loginView && adminView) {
+    if (!isLoggedIn) {
       loginView.hidden = false;
       adminView.hidden = true;
     }
