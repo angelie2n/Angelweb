@@ -48,6 +48,18 @@
         <section class="admin-main">
           <section id="overview" class="admin-section active">
             <h2>Dashboard Admin</h2>
+            <article class="card welcome-banner">
+              <div>
+                <p class="eyebrow">Panel Operasional</p>
+                <h3>Selamat datang, Admin Matrikon</h3>
+                <p>Kelola produk, stok, kasir, dan laporan dari satu tempat yang nyaman.</p>
+              </div>
+              <div class="quick-actions">
+                <button class="btn quick-action-btn" data-target="products">Kelola Produk</button>
+                <button class="btn btn-secondary quick-action-btn" data-target="pos">Buka Kasir</button>
+                <button class="btn btn-secondary quick-action-btn" data-target="reports">Lihat Laporan</button>
+              </div>
+            </article>
             <div id="statsCards" class="stats-grid"></div>
             <div class="card-grid admin-grid">
               <article class="card">
@@ -75,7 +87,9 @@
               <input id="productCategory" type="text" placeholder="Kategori" required />
               <input id="productPrice" type="number" placeholder="Harga" min="0" required />
               <input id="productStock" type="number" placeholder="Stok" min="0" required />
+              <input id="productImage" type="url" placeholder="URL gambar (opsional)" />
               <textarea id="productDescription" rows="3" placeholder="Deskripsi produk"></textarea>
+              <textarea id="productDetail" rows="2" placeholder="Detail singkat produk"></textarea>
               <div class="form-actions">
                 <button class="btn" type="submit">Simpan Produk</button>
                 <button id="cancelEditBtn" class="btn btn-secondary" type="button">Batal</button>

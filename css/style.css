@@ -170,6 +170,14 @@ nav {
   gap: 0.7rem;
 }
 
+.product-image {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #f3f4f6;
+}
+
 .product-meta {
   display: flex;
   justify-content: space-between;
@@ -181,6 +189,12 @@ nav {
 .product-price {
   font-weight: bold;
   color: var(--primary);
+}
+
+.product-detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 
 .product-actions {
@@ -310,6 +324,20 @@ footer {
   margin-bottom: 1rem;
 }
 
+.welcome-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
 .stat-card {
   background: linear-gradient(135deg, #fff7ed, #ffedd5);
   padding: 1rem;
@@ -363,6 +391,12 @@ td {
 .cart-panel {
   padding: 1rem;
   margin-top: 0.8rem;
+}
+
+.summary-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
 }
 
 .field-label {
@@ -420,5 +454,10 @@ td {
   .admin-shell {
     display: flex;
     flex-direction: column;
+  }
+
+  .welcome-banner {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

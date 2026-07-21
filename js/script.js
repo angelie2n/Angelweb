@@ -15,11 +15,35 @@ document.addEventListener('DOMContentLoaded', () => {
     cart: 'matrikon-cart',
   };
 
+  function buildProductIllustration(product) {
+    const palette = ['#f59e0b', '#2563eb', '#7c3aed', '#0f766e'];
+    const iconMap = { Semen: '🧱', Cat: '🎨', Keramik: '🧱', Alat: '🛠️' };
+    const accent = palette[(product.id || 0) % palette.length];
+    const icon = iconMap[product.category] || '📦';
+    const label = (product.name || 'Produk').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+      <rect width="600" height="360" rx="24" fill="#fff7ed" />
+      <rect x="24" y="24" width="552" height="312" rx="20" fill="${accent}" opacity="0.12" />
+      <circle cx="470" cy="108" r="80" fill="${accent}" opacity="0.18" />
+      <text x="300" y="180" text-anchor="middle" font-size="92">${icon}</text>
+      <text x="300" y="270" text-anchor="middle" font-size="28" font-family="Arial, sans-serif" fill="#111827">${label}</text>
+    </svg>`;
+    return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+  }
+
+  function getProductImage(product) {
+    return product.image?.trim() || buildProductIllustration(product);
+  }
+
+  function getProductDetail(product) {
+    return product.detail?.trim() || product.description?.trim() || 'Produk berkualitas yang siap membantu kebutuhan proyek Anda.';
+  }
+
   const defaultProducts = [
-    { id: 1, name: 'Semen Portland', category: 'Semen', price: 65000, stock: 120, description: 'Semen berkualitas untuk konstruksi rumah dan bangunan.' },
-    { id: 2, name: 'Cat Tembok Premium', category: 'Cat', price: 95000, stock: 80, description: 'Cat tembok tahan lama dan warna tajam.' },
-    { id: 3, name: 'Keramik Lantai 60x60', category: 'Keramik', price: 125000, stock: 50, description: 'Keramik anti slip cocok untuk rumah modern.' },
-    { id: 4, name: 'Set Alat Pertukangan', category: 'Alat', price: 180000, stock: 30, description: 'Palu, obeng, meteran, dan alat kerja lainnya.' },
+    { id: 1, name: 'Semen Portland', category: 'Semen', price: 65000, stock: 120, description: 'Semen berkualitas untuk konstruksi rumah dan bangunan.', detail: 'Semen dengan daya rekat kuat untuk dinding, lantai, dan struktur bangunan.' },
+    { id: 2, name: 'Cat Tembok Premium', category: 'Cat', price: 95000, stock: 80, description: 'Cat tembok tahan lama dan warna tajam.', detail: 'Cat tembok premium yang tahan lama, cepat kering, dan hasil warna rapi.' },
+    { id: 3, name: 'Keramik Lantai 60x60', category: 'Keramik', price: 125000, stock: 50, description: 'Keramik anti slip cocok untuk rumah modern.', detail: 'Keramik lantai anti slip dengan motif modern dan permukaan halus.' },
+    { id: 4, name: 'Set Alat Pertukangan', category: 'Alat', price: 180000, stock: 30, description: 'Palu, obeng, meteran, dan alat kerja lainnya.', detail: 'Komplit alat pertukangan untuk pekerjaan rumah, renovasi, dan proyek kecil.' },
   ];
 
   const defaultCustomers = [
@@ -81,12 +105,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const filtered = activeFilter === 'Semua' ? products : products.filter((p) => p.category === activeFilter);
       catalog.innerHTML = filtered.map((product) => `
         <article class="card product-card">
+          <img class="product-image" src="${getProductImage(product)}" alt="${product.name}" />
           <div class="product-meta">
             <span>${product.category}</span>
             <span>Stok ${product.stock}</span>
           </div>
           <h3>${product.name}</h3>
-          <p>${product.description}</p>
+          <p class="product-detail">${getProductDetail(product)}</p>
           <div class="product-price">${formatRupiah(product.price)}</div>
           <div class="product-actions">
             <button class="btn" data-add-product="${product.id}" ${product.stock <= 0 ? 'disabled' : ''}>${product.stock <= 0 ? 'Stok Habis' : 'Tambah ke Keranjang'}</button>
@@ -134,6 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const productCartItems = document.getElementById('productCartItems');
     const cartItems = document.getElementById('cartItems');
     const cartTotal = document.getElementById('cartTotal');
+    const totalAmount = cart.reduce((sum, item) => sum + item.qty * item.price, 0);
 
     if (productCartItems) {
       if (!cart.length) {
@@ -175,7 +201,13 @@ document.addEventListener('DOMContentLoaded', () => {
       `).join('')
       : '<p>Keranjang masih kosong.</p>';
 
-    cartTotal.textContent = cart.reduce((sum, item) => sum + item.qty * item.price, 0).toString();
+    cartTotal.textContent = formatRupiah(totalAmount);
+  }
+
+  function clearCart() {
+    cart = [];
+    saveState();
+    renderProducts();
   }
 
   function addToCart(productId) {
@@ -282,12 +314,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const productForm = document.getElementById('productForm');
     const contactForm = document.getElementById('contactForm');
     const contactFeedback = document.getElementById('contactFeedback');
+    const clearCartBtn = document.getElementById('clearCartBtn');
     const productIdInput = document.getElementById('productId');
     const productNameInput = document.getElementById('productName');
     const productCategoryInput = document.getElementById('productCategory');
     const productPriceInput = document.getElementById('productPrice');
     const productStockInput = document.getElementById('productStock');
     const productDescriptionInput = document.getElementById('productDescription');
+    const productImageInput = document.getElementById('productImage');
+    const productDetailInput = document.getElementById('productDetail');
     const cancelEditBtn = document.getElementById('cancelEditBtn');
 
     if (catalog) {
@@ -303,14 +338,36 @@ document.addEventListener('DOMContentLoaded', () => {
     if (productForm) {
       productForm.addEventListener('submit', (event) => {
         event.preventDefault();
+        const name = productNameInput?.value?.trim() || '';
+        const category = productCategoryInput?.value?.trim() || '';
+        const price = Number(productPriceInput?.value || 0);
+        const stock = Number(productStockInput?.value || 0);
+
+        if (!name || !category) {
+          alert('Nama produk dan kategori wajib diisi.');
+          return;
+        }
+
+        if (Number.isNaN(price) || price < 0) {
+          alert('Harga harus berupa angka dan tidak boleh negatif.');
+          return;
+        }
+
+        if (Number.isNaN(stock) || stock < 0) {
+          alert('Stok harus berupa angka dan tidak boleh negatif.');
+          return;
+        }
+
         const id = productIdInput.value ? Number(productIdInput.value) : Date.now();
         const payload = {
           id,
-          name: productNameInput.value.trim(),
-          category: productCategoryInput.value.trim(),
-          price: Number(productPriceInput.value),
-          stock: Number(productStockInput.value),
-          description: productDescriptionInput.value.trim(),
+          name,
+          category,
+          price,
+          stock,
+          description: productDescriptionInput?.value?.trim() || '',
+          image: productImageInput?.value?.trim() || '',
+          detail: productDetailInput?.value?.trim() || '',
         };
 
         if (productIdInput.value) {
@@ -328,9 +385,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (cancelEditBtn) {
       cancelEditBtn.addEventListener('click', () => {
-        productForm.reset();
+        productForm?.reset();
         productIdInput.value = '';
       });
+    }
+
+    if (clearCartBtn) {
+      clearCartBtn.addEventListener('click', clearCart);
     }
 
     if (checkoutFromProductBtn) {
@@ -380,6 +441,8 @@ document.addEventListener('DOMContentLoaded', () => {
           const productPriceInput = document.getElementById('productPrice');
           const productStockInput = document.getElementById('productStock');
           const productDescriptionInput = document.getElementById('productDescription');
+          const productImageInput = document.getElementById('productImage');
+          const productDetailInput = document.getElementById('productDetail');
 
           if (productIdInput) productIdInput.value = product.id;
           if (productNameInput) productNameInput.value = product.name;
@@ -387,12 +450,15 @@ document.addEventListener('DOMContentLoaded', () => {
           if (productPriceInput) productPriceInput.value = product.price;
           if (productStockInput) productStockInput.value = product.stock;
           if (productDescriptionInput) productDescriptionInput.value = product.description;
+          if (productImageInput) productImageInput.value = product.image || '';
+          if (productDetailInput) productDetailInput.value = product.detail || '';
         }
       }
 
       if (deleteButton) {
         const productId = Number(deleteButton.dataset.deleteProduct);
         products = products.filter((item) => item.id !== productId);
+        cart = cart.filter((item) => item.id !== productId);
         saveState();
         renderProducts();
       }
@@ -421,6 +487,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const navPills = document.querySelectorAll('.nav-pill');
     const sections = document.querySelectorAll('.admin-section');
     const checkoutBtn = document.getElementById('checkoutBtn');
+    const quickActionButtons = document.querySelectorAll('.quick-action-btn');
+
+    function switchSection(targetId) {
+      if (!targetId) return;
+      navPills.forEach((item) => item.classList.toggle('active', item.dataset.target === targetId));
+      sections.forEach((section) => section.classList.toggle('active', section.id === targetId));
+    }
 
     if (!loginView || !adminView || !loginForm) {
       return;
@@ -456,15 +529,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
     navPills.forEach((button) => {
       button.addEventListener('click', () => {
-        navPills.forEach((item) => item.classList.remove('active'));
-        button.classList.add('active');
-        const target = button.dataset.target;
-        sections.forEach((section) => section.classList.toggle('active', section.id === target));
+        switchSection(button.dataset.target);
+      });
+    });
+
+    quickActionButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        switchSection(button.dataset.target);
       });
     });
 
     if (checkoutBtn) {
       checkoutBtn.addEventListener('click', handleCheckout);
+    }
+
+    if (loginView && adminView) {
+      loginView.hidden = false;
+      adminView.hidden = true;
     }
 
     renderDashboard();
