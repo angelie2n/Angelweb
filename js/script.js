@@ -561,6 +561,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isLoggedIn) {
       loginView.hidden = true;
       adminView.hidden = false;
+    } else {
+      loginView.hidden = false;
+      adminView.hidden = true;
     }
 
     loginForm.addEventListener('submit', (event) => {
@@ -597,11 +600,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (checkoutBtn) {
       checkoutBtn.addEventListener('click', handleCheckout);
-    }
-
-    if (!isLoggedIn) {
-      loginView.hidden = false;
-      adminView.hidden = true;
     }
 
     renderDashboard();
