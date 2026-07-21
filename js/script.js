@@ -15,18 +15,72 @@ document.addEventListener('DOMContentLoaded', () => {
     cart: 'matrikon-cart',
   };
 
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function buildProductIllustration(product) {
-    const palette = ['#f59e0b', '#2563eb', '#7c3aed', '#0f766e'];
-    const iconMap = { Semen: '🧱', Cat: '🎨', Keramik: '🧱', Alat: '🛠️' };
-    const accent = palette[(product.id || 0) % palette.length];
-    const icon = iconMap[product.category] || '📦';
-    const label = (product.name || 'Produk').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const palette = {
+      Semen: ['#d97706', '#92400e', '#f59e0b'],
+      Cat: ['#2563eb', '#1d4ed8', '#60a5fa'],
+      Keramik: ['#0f766e', '#134e4a', '#2dd4bf'],
+      Alat: ['#7c3aed', '#5b21b6', '#a78bfa'],
+    };
+    const category = product.category || 'Produk';
+    const [accent, accentDark, accentLight] = palette[category] || ['#d97706', '#92400e', '#f59e0b'];
+    const iconMap = { Semen: '🧱', Cat: '🎨', Keramik: '🧩', Alat: '🛠️' };
+    const icon = iconMap[category] || '📦';
+    const label = escapeHtml(product.name || 'Produk');
+    const artwork = {
+      Semen: `
+        <rect x="132" y="88" width="178" height="176" rx="24" fill="${accent}" opacity="0.16" />
+        <rect x="156" y="68" width="130" height="72" rx="18" fill="${accentDark}" />
+        <rect x="168" y="125" width="106" height="108" rx="14" fill="#ffffff" />
+        <rect x="180" y="138" width="82" height="20" rx="8" fill="${accentLight}" />
+        <rect x="180" y="166" width="82" height="20" rx="8" fill="${accent}" />
+        <rect x="180" y="194" width="62" height="12" rx="6" fill="${accentDark}" />
+      `,
+      Cat: `
+        <rect x="132" y="92" width="178" height="176" rx="24" fill="${accent}" opacity="0.16" />
+        <rect x="154" y="116" width="132" height="118" rx="18" fill="#ffffff" />
+        <rect x="176" y="136" width="88" height="78" rx="14" fill="${accentLight}" />
+        <path d="M176 136h88" stroke="${accentDark}" stroke-width="10" stroke-linecap="round" />
+        <circle cx="214" cy="174" r="24" fill="${accentDark}" opacity="0.9" />
+      `,
+      Keramik: `
+        <rect x="132" y="92" width="178" height="176" rx="24" fill="${accent}" opacity="0.16" />
+        <rect x="154" y="112" width="132" height="128" rx="20" fill="#ffffff" />
+        <rect x="176" y="134" width="44" height="44" rx="10" fill="${accentLight}" />
+        <rect x="230" y="134" width="44" height="44" rx="10" fill="${accent}" />
+        <rect x="176" y="188" width="44" height="44" rx="10" fill="${accent}" />
+        <rect x="230" y="188" width="44" height="44" rx="10" fill="${accentLight}" />
+      `,
+      Alat: `
+        <rect x="132" y="92" width="178" height="176" rx="24" fill="${accent}" opacity="0.16" />
+        <rect x="160" y="112" width="120" height="104" rx="16" fill="#ffffff" />
+        <rect x="178" y="128" width="84" height="18" rx="9" fill="${accentDark}" />
+        <rect x="178" y="154" width="84" height="18" rx="9" fill="${accent}" />
+        <path d="M226 188l34 34" stroke="${accentDark}" stroke-width="14" stroke-linecap="round" />
+        <path d="M250 212l18 18" stroke="${accentLight}" stroke-width="10" stroke-linecap="round" />
+      `,
+    }[category] || `
+      <rect x="132" y="92" width="178" height="176" rx="24" fill="${accent}" opacity="0.16" />
+      <rect x="160" y="120" width="120" height="120" rx="22" fill="#ffffff" />
+      <path d="M188 153h64" stroke="${accentDark}" stroke-width="14" stroke-linecap="round" />
+      <path d="M188 182h44" stroke="${accent}" stroke-width="14" stroke-linecap="round" />
+    `;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
       <rect width="600" height="360" rx="24" fill="#fff7ed" />
       <rect x="24" y="24" width="552" height="312" rx="20" fill="${accent}" opacity="0.12" />
-      <circle cx="470" cy="108" r="80" fill="${accent}" opacity="0.18" />
-      <text x="300" y="180" text-anchor="middle" font-size="92">${icon}</text>
-      <text x="300" y="270" text-anchor="middle" font-size="28" font-family="Arial, sans-serif" fill="#111827">${label}</text>
+      <circle cx="470" cy="108" r="86" fill="${accent}" opacity="0.16" />
+      ${artwork}
+      <text x="300" y="176" text-anchor="middle" font-size="86">${icon}</text>
+      <text x="300" y="284" text-anchor="middle" font-size="26" font-family="Arial, sans-serif" fill="#111827">${label}</text>
     </svg>`;
     return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
   }
@@ -105,13 +159,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const filtered = activeFilter === 'Semua' ? products : products.filter((p) => p.category === activeFilter);
       catalog.innerHTML = filtered.map((product) => `
         <article class="card product-card">
-          <img class="product-image" src="${getProductImage(product)}" alt="${product.name}" />
+          <img class="product-image" src="${getProductImage(product)}" alt="${escapeHtml(product.name)}" />
           <div class="product-meta">
             <span>${product.category}</span>
             <span>Stok ${product.stock}</span>
           </div>
-          <h3>${product.name}</h3>
-          <p class="product-detail">${getProductDetail(product)}</p>
+          <h3>${escapeHtml(product.name)}</h3>
+          <p class="product-detail">${escapeHtml(getProductDetail(product))}</p>
           <div class="product-price">${formatRupiah(product.price)}</div>
           <div class="product-actions">
             <button class="btn" data-add-product="${product.id}" ${product.stock <= 0 ? 'disabled' : ''}>${product.stock <= 0 ? 'Stok Habis' : 'Tambah ke Keranjang'}</button>
@@ -123,8 +177,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (productTableBody) {
       productTableBody.innerHTML = products.map((product) => `
         <tr>
-          <td>${product.name}</td>
-          <td>${product.category}</td>
+          <td>${escapeHtml(product.name)}</td>
+          <td>${escapeHtml(product.category)}</td>
           <td>${formatRupiah(product.price)}</td>
           <td>${product.stock}</td>
           <td>
@@ -139,8 +193,8 @@ document.addEventListener('DOMContentLoaded', () => {
       posProducts.innerHTML = products.map((product) => `
         <article class="pos-item">
           <div>
-            <strong>${product.name}</strong>
-            <div>${product.category}</div>
+            <strong>${escapeHtml(product.name)}</strong>
+            <div>${escapeHtml(product.category)}</div>
           </div>
           <div>
             <div>${formatRupiah(product.price)}</div>
@@ -168,7 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
         productCartItems.innerHTML = cart.map((item) => `
           <article class="cart-item">
             <div>
-              <strong>${item.name}</strong>
+              <strong>${escapeHtml(item.name)}</strong>
               <div>${item.qty} x ${formatRupiah(item.price)}</div>
             </div>
             <div class="cart-actions">
@@ -182,26 +236,28 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    if (!cartItems || !cartTotal) return;
+    if (cartItems) {
+      cartItems.innerHTML = cart.length
+        ? cart.map((item) => `
+          <article class="cart-item">
+            <div>
+              <strong>${escapeHtml(item.name)}</strong>
+              <div>${item.qty} x ${formatRupiah(item.price)}</div>
+            </div>
+            <div class="cart-actions">
+              <button class="btn btn-secondary" data-decrease-item="${item.id}">−</button>
+              <span>${item.qty}</span>
+              <button class="btn btn-secondary" data-increase-item="${item.id}">+</button>
+              <button class="btn btn-secondary" data-remove-item="${item.id}">Hapus</button>
+            </div>
+          </article>
+        `).join('')
+        : '<p>Keranjang masih kosong.</p>';
+    }
 
-    cartItems.innerHTML = cart.length
-      ? cart.map((item) => `
-        <article class="cart-item">
-          <div>
-            <strong>${item.name}</strong>
-            <div>${item.qty} x ${formatRupiah(item.price)}</div>
-          </div>
-          <div class="cart-actions">
-            <button class="btn btn-secondary" data-decrease-item="${item.id}">−</button>
-            <span>${item.qty}</span>
-            <button class="btn btn-secondary" data-increase-item="${item.id}">+</button>
-            <button class="btn btn-secondary" data-remove-item="${item.id}">Hapus</button>
-          </div>
-        </article>
-      `).join('')
-      : '<p>Keranjang masih kosong.</p>';
-
-    cartTotal.textContent = formatRupiah(totalAmount);
+    if (cartTotal) {
+      cartTotal.textContent = formatRupiah(totalAmount);
+    }
   }
 
   function clearCart() {
@@ -269,7 +325,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const customerName = document.getElementById('customerName')?.value.trim() || 'Pelanggan';
+    const customerName = document.getElementById('orderCustomerName')?.value.trim() || document.getElementById('customerName')?.value.trim() || 'Pelanggan';
     const orderNotes = document.getElementById('orderNotes')?.value.trim() || '-';
     const insufficient = cart.find((item) => item.qty > products.find((product) => product.id === item.id)?.stock);
     if (insufficient) {
@@ -295,8 +351,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     cart = [];
     saveState();
-    if (document.getElementById('customerName')) {
-      document.getElementById('customerName').value = '';
+    if (document.getElementById('orderCustomerName')) {
+      document.getElementById('orderCustomerName').value = '';
     }
     if (document.getElementById('orderNotes')) {
       document.getElementById('orderNotes').value = '';
@@ -604,8 +660,8 @@ document.addEventListener('DOMContentLoaded', () => {
       ? transactions.map((transaction, index) => `
         <tr>
           <td>#${index + 1}</td>
-          <td>${transaction.time}</td>
-          <td>${transaction.items.join(', ')}<br><small>${transaction.customer} — ${transaction.notes}</small></td>
+          <td>${escapeHtml(transaction.time)}</td>
+          <td>${escapeHtml(transaction.items.join(', '))}<br><small>${escapeHtml(transaction.customer)} — ${escapeHtml(transaction.notes)}</small></td>
           <td>${formatRupiah(transaction.total)}</td>
         </tr>
       `).join('')
@@ -618,8 +674,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     attendanceList.innerHTML = getStoredData(storageKeys.attendance, defaultAttendance).map((entry) => `
       <article class="attendance-item">
-        <strong>${entry.name}</strong>
-        <span>${entry.status}</span>
+        <strong>${escapeHtml(entry.name)}</strong>
+        <span>${escapeHtml(entry.status)}</span>
       </article>
     `).join('');
   }
@@ -635,8 +691,8 @@ document.addEventListener('DOMContentLoaded', () => {
       saveData(storageKeys.customers, customers);
       customerTableBody.innerHTML = customers.map((customer) => `
         <tr>
-          <td>${customer.name}</td>
-          <td>${customer.phone}</td>
+          <td>${escapeHtml(customer.name)}</td>
+          <td>${escapeHtml(customer.phone)}</td>
         </tr>
       `).join('');
     }
@@ -666,8 +722,8 @@ document.addEventListener('DOMContentLoaded', () => {
       saveData(storageKeys.suppliers, suppliers);
       supplierTableBody.innerHTML = suppliers.map((supplier) => `
         <tr>
-          <td>${supplier.name}</td>
-          <td>${supplier.contact}</td>
+          <td>${escapeHtml(supplier.name)}</td>
+          <td>${escapeHtml(supplier.contact)}</td>
         </tr>
       `).join('');
     }
