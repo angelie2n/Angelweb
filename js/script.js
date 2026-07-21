@@ -5,4 +5,606 @@ document.addEventListener('DOMContentLoaded', () => {
   yearElements.forEach((element) => {
     element.textContent = currentYear;
   });
+
+  const storageKeys = {
+    products: 'matrikon-products',
+    customers: 'matrikon-customers',
+    suppliers: 'matrikon-suppliers',
+    transactions: 'matrikon-transactions',
+    attendance: 'matrikon-attendance',
+    cart: 'matrikon-cart',
+  };
+
+  const defaultProducts = [
+    { id: 1, name: 'Semen Portland', category: 'Semen', price: 65000, stock: 120, description: 'Semen berkualitas untuk konstruksi rumah dan bangunan.' },
+    { id: 2, name: 'Cat Tembok Premium', category: 'Cat', price: 95000, stock: 80, description: 'Cat tembok tahan lama dan warna tajam.' },
+    { id: 3, name: 'Keramik Lantai 60x60', category: 'Keramik', price: 125000, stock: 50, description: 'Keramik anti slip cocok untuk rumah modern.' },
+    { id: 4, name: 'Set Alat Pertukangan', category: 'Alat', price: 180000, stock: 30, description: 'Palu, obeng, meteran, dan alat kerja lainnya.' },
+  ];
+
+  const defaultCustomers = [
+    { id: 1, name: 'Budi Santoso', phone: '081234567890' },
+    { id: 2, name: 'Rina Wijaya', phone: '082345678901' },
+  ];
+
+  const defaultSuppliers = [
+    { id: 1, name: 'CV Bangun Jaya', contact: '085678912345' },
+    { id: 2, name: 'PT Material Sejahtera', contact: '081298765432' },
+  ];
+
+  const defaultAttendance = [
+    { id: 1, name: 'Andi', status: 'Hadir' },
+    { id: 2, name: 'Sari', status: 'Hadir' },
+    { id: 3, name: 'Doni', status: 'Sakit' },
+  ];
+
+  function getStoredData(key, fallback) {
+    try {
+      const data = localStorage.getItem(key);
+      return data ? JSON.parse(data) : fallback;
+    } catch (error) {
+      console.warn(`Gagal membaca ${key}:`, error);
+      return fallback;
+    }
+  }
+
+  function saveData(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (error) {
+      console.warn(`Gagal menyimpan ${key}:`, error);
+    }
+  }
+
+  function formatRupiah(value) {
+    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
+  }
+
+  let products = Array.isArray(getStoredData(storageKeys.products, defaultProducts)) ? getStoredData(storageKeys.products, defaultProducts) : defaultProducts;
+  let cart = Array.isArray(getStoredData(storageKeys.cart, [])) ? getStoredData(storageKeys.cart, []) : [];
+  let transactions = Array.isArray(getStoredData(storageKeys.transactions, [])) ? getStoredData(storageKeys.transactions, []) : [];
+
+  function saveState() {
+    saveData(storageKeys.products, products);
+    saveData(storageKeys.cart, cart);
+    saveData(storageKeys.transactions, transactions);
+  }
+
+  function renderProducts() {
+    const catalog = document.getElementById('productCatalog');
+    const productTableBody = document.getElementById('productTableBody');
+    const posProducts = document.getElementById('posProducts');
+    saveData(storageKeys.products, products);
+
+    if (catalog) {
+      const activeFilter = document.querySelector('.filter-chip.active')?.dataset.category || 'Semua';
+      const filtered = activeFilter === 'Semua' ? products : products.filter((p) => p.category === activeFilter);
+      catalog.innerHTML = filtered.map((product) => `
+        <article class="card product-card">
+          <div class="product-meta">
+            <span>${product.category}</span>
+            <span>Stok ${product.stock}</span>
+          </div>
+          <h3>${product.name}</h3>
+          <p>${product.description}</p>
+          <div class="product-price">${formatRupiah(product.price)}</div>
+          <div class="product-actions">
+            <button class="btn" data-add-product="${product.id}" ${product.stock <= 0 ? 'disabled' : ''}>${product.stock <= 0 ? 'Stok Habis' : 'Tambah ke Keranjang'}</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    if (productTableBody) {
+      productTableBody.innerHTML = products.map((product) => `
+        <tr>
+          <td>${product.name}</td>
+          <td>${product.category}</td>
+          <td>${formatRupiah(product.price)}</td>
+          <td>${product.stock}</td>
+          <td>
+            <button class="btn btn-secondary" data-edit-product="${product.id}">Ubah</button>
+            <button class="btn btn-secondary" data-delete-product="${product.id}">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    if (posProducts) {
+      posProducts.innerHTML = products.map((product) => `
+        <article class="pos-item">
+          <div>
+            <strong>${product.name}</strong>
+            <div>${product.category}</div>
+          </div>
+          <div>
+            <div>${formatRupiah(product.price)}</div>
+            <button class="btn" data-add-product="${product.id}" ${product.stock <= 0 ? 'disabled' : ''}>+ Keranjang</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    renderCartPanel();
+    renderDashboard();
+    renderReports();
+  }
+
+  function renderCartPanel() {
+    const productCartItems = document.getElementById('productCartItems');
+    const cartItems = document.getElementById('cartItems');
+    const cartTotal = document.getElementById('cartTotal');
+
+    if (productCartItems) {
+      if (!cart.length) {
+        productCartItems.innerHTML = '<p class="hint">Keranjang masih kosong.</p>';
+      } else {
+        productCartItems.innerHTML = cart.map((item) => `
+          <article class="cart-item">
+            <div>
+              <strong>${item.name}</strong>
+              <div>${item.qty} x ${formatRupiah(item.price)}</div>
+            </div>
+            <div class="cart-actions">
+              <button class="btn btn-secondary" data-decrease-item="${item.id}">−</button>
+              <span>${item.qty}</span>
+              <button class="btn btn-secondary" data-increase-item="${item.id}">+</button>
+              <button class="btn btn-secondary" data-remove-item="${item.id}">Hapus</button>
+            </div>
+          </article>
+        `).join('');
+      }
+    }
+
+    if (!cartItems || !cartTotal) return;
+
+    cartItems.innerHTML = cart.length
+      ? cart.map((item) => `
+        <article class="cart-item">
+          <div>
+            <strong>${item.name}</strong>
+            <div>${item.qty} x ${formatRupiah(item.price)}</div>
+          </div>
+          <div class="cart-actions">
+            <button class="btn btn-secondary" data-decrease-item="${item.id}">−</button>
+            <span>${item.qty}</span>
+            <button class="btn btn-secondary" data-increase-item="${item.id}">+</button>
+            <button class="btn btn-secondary" data-remove-item="${item.id}">Hapus</button>
+          </div>
+        </article>
+      `).join('')
+      : '<p>Keranjang masih kosong.</p>';
+
+    cartTotal.textContent = cart.reduce((sum, item) => sum + item.qty * item.price, 0).toString();
+  }
+
+  function addToCart(productId) {
+    const product = products.find((item) => item.id === productId);
+    if (!product) return;
+    if (product.stock <= 0) {
+      alert('Stok produk ini sudah habis.');
+      return;
+    }
+
+    const existingItem = cart.find((item) => item.id === product.id);
+    if (existingItem) {
+      if (product.stock <= existingItem.qty) {
+        alert('Stok tidak mencukupi untuk menambah qty ini.');
+        return;
+      }
+      existingItem.qty += 1;
+    } else {
+      cart.push({ ...product, qty: 1 });
+    }
+
+    saveState();
+    renderProducts();
+  }
+
+  function changeCartQuantity(productId, delta) {
+    const item = cart.find((entry) => entry.id === productId);
+    if (!item) return;
+
+    if (delta < 0 && item.qty === 1) {
+      cart = cart.filter((entry) => entry.id !== productId);
+    } else {
+      const product = products.find((entry) => entry.id === productId);
+      if (!product) return;
+      const nextQty = item.qty + delta;
+      if (nextQty < 1) {
+        cart = cart.filter((entry) => entry.id !== productId);
+      } else if (nextQty > product.stock) {
+        alert('Stok tidak mencukupi untuk qty ini.');
+        return;
+      } else {
+        item.qty = nextQty;
+      }
+    }
+
+    saveState();
+    renderProducts();
+  }
+
+  function removeFromCart(productId) {
+    cart = cart.filter((item) => item.id !== productId);
+    saveState();
+    renderProducts();
+  }
+
+  function handleCheckout() {
+    if (!cart.length) {
+      alert('Keranjang masih kosong.');
+      return;
+    }
+
+    const customerName = document.getElementById('customerName')?.value.trim() || 'Pelanggan';
+    const orderNotes = document.getElementById('orderNotes')?.value.trim() || '-';
+    const insufficient = cart.find((item) => item.qty > products.find((product) => product.id === item.id)?.stock);
+    if (insufficient) {
+      alert(`Stok ${insufficient.name} tidak mencukupi untuk pesanan ini.`);
+      return;
+    }
+
+    cart.forEach((item) => {
+      const product = products.find((entry) => entry.id === item.id);
+      if (product) {
+        product.stock -= item.qty;
+      }
+    });
+
+    const total = cart.reduce((sum, item) => sum + item.qty * item.price, 0);
+    transactions.unshift({
+      time: new Date().toLocaleString('id-ID'),
+      items: cart.map((item) => `${item.name} x${item.qty}`),
+      total,
+      customer: customerName,
+      notes: orderNotes,
+    });
+
+    cart = [];
+    saveState();
+    if (document.getElementById('customerName')) {
+      document.getElementById('customerName').value = '';
+    }
+    if (document.getElementById('orderNotes')) {
+      document.getElementById('orderNotes').value = '';
+    }
+    renderProducts();
+    renderReports();
+    renderDashboard();
+    alert('Pesanan berhasil dibuat.');
+  }
+
+  function initProducts() {
+    const catalog = document.getElementById('productCatalog');
+    const productTableBody = document.getElementById('productTableBody');
+    const checkoutFromProductBtn = document.getElementById('checkoutFromProductBtn');
+    const productForm = document.getElementById('productForm');
+    const contactForm = document.getElementById('contactForm');
+    const contactFeedback = document.getElementById('contactFeedback');
+    const productIdInput = document.getElementById('productId');
+    const productNameInput = document.getElementById('productName');
+    const productCategoryInput = document.getElementById('productCategory');
+    const productPriceInput = document.getElementById('productPrice');
+    const productStockInput = document.getElementById('productStock');
+    const productDescriptionInput = document.getElementById('productDescription');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+    if (catalog) {
+      document.querySelectorAll('.filter-chip').forEach((button) => {
+        button.addEventListener('click', () => {
+          document.querySelectorAll('.filter-chip').forEach((chip) => chip.classList.remove('active'));
+          button.classList.add('active');
+          renderProducts();
+        });
+      });
+    }
+
+    if (productForm) {
+      productForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const id = productIdInput.value ? Number(productIdInput.value) : Date.now();
+        const payload = {
+          id,
+          name: productNameInput.value.trim(),
+          category: productCategoryInput.value.trim(),
+          price: Number(productPriceInput.value),
+          stock: Number(productStockInput.value),
+          description: productDescriptionInput.value.trim(),
+        };
+
+        if (productIdInput.value) {
+          products = products.map((item) => (item.id === id ? payload : item));
+        } else {
+          products = [payload, ...products];
+        }
+
+        productForm.reset();
+        productIdInput.value = '';
+        saveState();
+        renderProducts();
+      });
+    }
+
+    if (cancelEditBtn) {
+      cancelEditBtn.addEventListener('click', () => {
+        productForm.reset();
+        productIdInput.value = '';
+      });
+    }
+
+    if (checkoutFromProductBtn) {
+      checkoutFromProductBtn.addEventListener('click', handleCheckout);
+    }
+
+    if (contactForm && contactFeedback) {
+      contactForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const submitButton = contactForm.querySelector('button[type="submit"]');
+        if (submitButton) {
+          submitButton.disabled = true;
+          submitButton.textContent = 'Terkirim';
+        }
+        contactFeedback.textContent = 'Pesan Anda telah diterima. Kami akan menghubungi Anda segera.';
+        contactFeedback.classList.remove('error');
+        contactForm.reset();
+        window.setTimeout(() => {
+          if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = 'Kirim';
+          }
+          contactFeedback.textContent = '';
+        }, 2500);
+      });
+    }
+
+    document.addEventListener('click', (event) => {
+      const addButton = event.target.closest('[data-add-product]');
+      const editButton = event.target.closest('[data-edit-product]');
+      const deleteButton = event.target.closest('[data-delete-product]');
+      const increaseButton = event.target.closest('[data-increase-item]');
+      const decreaseButton = event.target.closest('[data-decrease-item]');
+      const removeButton = event.target.closest('[data-remove-item]');
+
+      if (addButton) {
+        addToCart(Number(addButton.dataset.addProduct));
+      }
+
+      if (editButton) {
+        const productId = Number(editButton.dataset.editProduct);
+        const product = products.find((item) => item.id === productId);
+        if (product) {
+          const productIdInput = document.getElementById('productId');
+          const productNameInput = document.getElementById('productName');
+          const productCategoryInput = document.getElementById('productCategory');
+          const productPriceInput = document.getElementById('productPrice');
+          const productStockInput = document.getElementById('productStock');
+          const productDescriptionInput = document.getElementById('productDescription');
+
+          if (productIdInput) productIdInput.value = product.id;
+          if (productNameInput) productNameInput.value = product.name;
+          if (productCategoryInput) productCategoryInput.value = product.category;
+          if (productPriceInput) productPriceInput.value = product.price;
+          if (productStockInput) productStockInput.value = product.stock;
+          if (productDescriptionInput) productDescriptionInput.value = product.description;
+        }
+      }
+
+      if (deleteButton) {
+        const productId = Number(deleteButton.dataset.deleteProduct);
+        products = products.filter((item) => item.id !== productId);
+        saveState();
+        renderProducts();
+      }
+
+      if (increaseButton) {
+        changeCartQuantity(Number(increaseButton.dataset.increaseItem), 1);
+      }
+
+      if (decreaseButton) {
+        changeCartQuantity(Number(decreaseButton.dataset.decreaseItem), -1);
+      }
+
+      if (removeButton) {
+        removeFromCart(Number(removeButton.dataset.removeItem));
+      }
+    });
+
+    renderProducts();
+  }
+
+  function initAdmin() {
+    const loginView = document.getElementById('loginView');
+    const adminView = document.getElementById('adminView');
+    const loginForm = document.getElementById('loginForm');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const navPills = document.querySelectorAll('.nav-pill');
+    const sections = document.querySelectorAll('.admin-section');
+    const checkoutBtn = document.getElementById('checkoutBtn');
+
+    if (!loginView || !adminView || !loginForm) {
+      return;
+    }
+
+    const demoUser = { email: 'admin@matrikon.com', password: 'admin123' };
+    const isLoggedIn = sessionStorage.getItem('matrikon-admin') === 'true';
+
+    if (isLoggedIn) {
+      loginView.hidden = true;
+      adminView.hidden = false;
+    }
+
+    loginForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      if (email === demoUser.email && password === demoUser.password) {
+        sessionStorage.setItem('matrikon-admin', 'true');
+        loginView.hidden = true;
+        adminView.hidden = false;
+      } else {
+        alert('Email atau password salah.');
+      }
+    });
+
+    logoutBtn?.addEventListener('click', () => {
+      sessionStorage.removeItem('matrikon-admin');
+      loginView.hidden = false;
+      adminView.hidden = true;
+      loginForm.reset();
+    });
+
+    navPills.forEach((button) => {
+      button.addEventListener('click', () => {
+        navPills.forEach((item) => item.classList.remove('active'));
+        button.classList.add('active');
+        const target = button.dataset.target;
+        sections.forEach((section) => section.classList.toggle('active', section.id === target));
+      });
+    });
+
+    if (checkoutBtn) {
+      checkoutBtn.addEventListener('click', handleCheckout);
+    }
+
+    renderDashboard();
+    renderReports();
+    renderAttendance();
+    renderCustomers();
+    renderSuppliers();
+  }
+
+  function renderDashboard() {
+    const statsCards = document.getElementById('statsCards');
+    if (!statsCards) return;
+
+    const totalStock = products.reduce((sum, item) => sum + item.stock, 0);
+    const totalRevenue = transactions.reduce((sum, item) => sum + item.total, 0);
+
+    statsCards.innerHTML = `
+      <article class="stat-card">
+        <h3>${products.length}</h3>
+        <p>Produk aktif</p>
+      </article>
+      <article class="stat-card">
+        <h3>${totalStock}</h3>
+        <p>Unit stok</p>
+      </article>
+      <article class="stat-card">
+        <h3>${transactions.length}</h3>
+        <p>Transaksi</p>
+      </article>
+      <article class="stat-card">
+        <h3>${formatRupiah(totalRevenue)}</h3>
+        <p>Pendapatan</p>
+      </article>
+    `;
+  }
+
+  function renderReports() {
+    const reportSummary = document.getElementById('reportSummary');
+    const transactionTableBody = document.getElementById('transactionTableBody');
+    if (!reportSummary || !transactionTableBody) return;
+
+    const totalRevenue = transactions.reduce((sum, item) => sum + item.total, 0);
+
+    reportSummary.innerHTML = `
+      <article class="stat-card">
+        <h3>${transactions.length}</h3>
+        <p>Transaksi hari ini</p>
+      </article>
+      <article class="stat-card">
+        <h3>${formatRupiah(totalRevenue)}</h3>
+        <p>Jumlah penjualan</p>
+      </article>
+    `;
+
+    transactionTableBody.innerHTML = transactions.length
+      ? transactions.map((transaction, index) => `
+        <tr>
+          <td>#${index + 1}</td>
+          <td>${transaction.time}</td>
+          <td>${transaction.items.join(', ')}<br><small>${transaction.customer} — ${transaction.notes}</small></td>
+          <td>${formatRupiah(transaction.total)}</td>
+        </tr>
+      `).join('')
+      : '<tr><td colspan="4">Belum ada transaksi.</td></tr>';
+  }
+
+  function renderAttendance() {
+    const attendanceList = document.getElementById('attendanceList');
+    if (!attendanceList) return;
+
+    attendanceList.innerHTML = getStoredData(storageKeys.attendance, defaultAttendance).map((entry) => `
+      <article class="attendance-item">
+        <strong>${entry.name}</strong>
+        <span>${entry.status}</span>
+      </article>
+    `).join('');
+  }
+
+  function renderCustomers() {
+    const customerTableBody = document.getElementById('customerTableBody');
+    const customerForm = document.getElementById('customerForm');
+    if (!customerTableBody || !customerForm) return;
+
+    let customers = getStoredData(storageKeys.customers, defaultCustomers);
+
+    function render() {
+      saveData(storageKeys.customers, customers);
+      customerTableBody.innerHTML = customers.map((customer) => `
+        <tr>
+          <td>${customer.name}</td>
+          <td>${customer.phone}</td>
+        </tr>
+      `).join('');
+    }
+
+    render();
+    customerForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const customerName = document.getElementById('customerName').value.trim();
+      if (!customerName) {
+        alert('Nama pelanggan wajib diisi.');
+        return;
+      }
+      customers = [{ id: Date.now(), name: customerName, phone: document.getElementById('customerPhone').value.trim() }, ...customers];
+      customerForm.reset();
+      render();
+    });
+  }
+
+  function renderSuppliers() {
+    const supplierTableBody = document.getElementById('supplierTableBody');
+    const supplierForm = document.getElementById('supplierForm');
+    if (!supplierTableBody || !supplierForm) return;
+
+    let suppliers = getStoredData(storageKeys.suppliers, defaultSuppliers);
+
+    function render() {
+      saveData(storageKeys.suppliers, suppliers);
+      supplierTableBody.innerHTML = suppliers.map((supplier) => `
+        <tr>
+          <td>${supplier.name}</td>
+          <td>${supplier.contact}</td>
+        </tr>
+      `).join('');
+    }
+
+    render();
+    supplierForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const supplierName = document.getElementById('supplierName').value.trim();
+      if (!supplierName) {
+        alert('Nama supplier wajib diisi.');
+        return;
+      }
+      suppliers = [{ id: Date.now(), name: supplierName, contact: document.getElementById('supplierContact').value.trim() }, ...suppliers];
+      supplierForm.reset();
+      render();
+    });
+  }
+
+  initProducts();
+  initAdmin();
 });

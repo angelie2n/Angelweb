@@ -15,30 +15,43 @@
           <a href="produk.html" class="active">Produk</a>
           <a href="tentang.html">Tentang</a>
           <a href="kontak.html">Kontak</a>
+          <a href="admin.html">Admin</a>
         </nav>
       </div>
     </header>
 
     <main class="container page">
-      <h1>Produk Kami</h1>
-      <div class="card-grid">
-        <article class="card">
-          <h3>Semen Portland</h3>
-          <p>Ideal untuk konstruksi rumah, pagar, dan bangunan bertingkat.</p>
-        </article>
-        <article class="card">
-          <h3>Cat Tembok</h3>
-          <p>Warna tahan lama dan mudah diaplikasikan.</p>
-        </article>
-        <article class="card">
-          <h3>Keramik Lantai</h3>
-          <p>Anti slip dan cocok untuk area indoor maupun outdoor.</p>
-        </article>
-        <article class="card">
-          <h3>Alat Pertukangan</h3>
-          <p>Palu, obeng, meteran, dan perlengkapan kerja lainnya.</p>
-        </article>
+      <div class="section-heading">
+        <h1>Produk Kami</h1>
+        <p>Katalog lengkap material dan alat bangunan dengan kategori yang mudah dibaca.</p>
       </div>
+      <div class="filter-row">
+        <button class="filter-chip active" data-category="Semua">Semua</button>
+        <button class="filter-chip" data-category="Semen">Semen</button>
+        <button class="filter-chip" data-category="Cat">Cat</button>
+        <button class="filter-chip" data-category="Keramik">Keramik</button>
+        <button class="filter-chip" data-category="Alat">Alat</button>
+      </div>
+      <div class="cart-panel">
+        <div class="cart-panel-header">
+          <h3>Keranjang Pesanan</h3>
+          <button id="checkoutFromProductBtn" class="btn">Buat Pesanan</button>
+        </div>
+        <label class="field-label">
+          Nama pelanggan
+          <input id="customerName" type="text" placeholder="Nama pelanggan" />
+        </label>
+        <label class="field-label">
+          Catatan pesanan
+          <textarea id="orderNotes" rows="3" placeholder="Contoh: antar ke alamat, bayar tunai"></textarea>
+        </label>
+        <div id="productCartItems" class="cart-list"></div>
+        <div class="summary-box">
+          <p><strong>Total:</strong> Rp <span id="cartTotal">0</span></p>
+        </div>
+        <p class="hint">Pesanan akan diproses saat tombol di atas ditekan.</p>
+      </div>
+      <div id="productCatalog" class="card-grid"></div>
     </main>
 
     <footer>
